@@ -1,0 +1,11 @@
+
+venv/
+.env
+__pycache__/
+*.db
+*.sqlite3
+node_modules/
+media/
+
+instance/
+*.sqlite

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <h1 class="hero-title">Finding Your<br>New Home Is<br>Simple</h1>
+        <p class="hero-subtitle">Property Hub is your go-to destination for finding the perfect rental home to suit your needs. With thousands of property listings.</p>
+        
+        <form action="{{ url_for('main.properties') }}" method="GET" class="search-container mt-5">
+            <div class="search-item">
+                <span class="search-label">Location</span>
+                <select class="search-input" name="location" style="cursor:pointer; appearance:none; -webkit-appearance:none; border:none; background:transparent; color:white; outline:none; width: 100%;">
+                    <option value="" disabled selected style="background:#111; color:#888;">City, Street</option>
+                    <option value="Dharwad" style="background:#111; color:white;">Dharwad</option>
+                    <option value="Hubli" style="background:#111; color:white;">Hubli</option>
+                    <option value="Belgavi" style="background:#111; color:white;">Belgavi</option>
+                    <option value="Mysore" style="background:#111; color:white;">Mysore</option>
+                    <option value="Dandeli" style="background:#111; color:white;">Dandeli</option>
+                </select>
+            </div>
+            <div class="search-item" style="border-left: 1px solid var(--border-color); padding-left: 2rem;">
+                <span class="search-label">Type</span>
+                <select class="search-input" name="type" style="cursor:pointer; appearance:none; -webkit-appearance:none; border:none; background:transparent; color:white; outline:none; width: 100%;">
+                    <option value="" disabled selected style="background:#111; color:#888;">Typology of rent</option>
+                    <option value="House" style="background:#111; color:white;">House</option>
+                    <option value="Villa" style="background:#111; color:white;">Villa</option>
+                    <option value="Apartment" style="background:#111; color:white;">Apartment</option>
+                </select>
+            </div>
+            <div class="search-item" style="border-left: 1px solid var(--border-color); padding-left: 2rem;">
+                <span class="search-label">Budget</span>
+                <select class="search-input" name="budget" style="cursor:pointer; appearance:none; -webkit-appearance:none; border:none; background:transparent; color:white; outline:none; width: 100%;">
+                    <option value="" disabled selected style="background:#111; color:#888;">Price</option>
+                    <option value="10-20L" style="background:#111; color:white;">₹10,00,000 - ₹20,00,000</option>
+                    <option value="50-80L" style="background:#111; color:white;">₹50,00,000 - ₹80,00,000</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary-custom px-4"><i class="fas fa-search"></i> Search</button>
+        </form>
+    </div>
+</section>
+
+<!-- Most Viewed -->
+<section class="container py-5 mt-5">
+    <div class="d-flex justify-content-between align-items-end mb-5">
+        <div>
+            <span style="color: var(--primary-color); text-transform: uppercase; letter-spacing: 2px;">Trending</span>
+            <h2 class="section-title mb-0">MOST VIEWED</h2>
+        </div>
+        <p class="text-muted">Discover our most sought-after residences</p>
+    </div>
+
+    <div class="row">
+        {% if properties %}
+        {% for prop in properties %}
+        <div class="col-md-4 mb-4">
+            <div class="property-card">
+                <div class="wishlist-btn {% if prop['id'] in wishlist_ids %}active{% endif %}" 
+                     onclick="toggleWishlist(this, {{ prop['id'] }})">
+                    <i class="far fa-heart"></i>
+                </div>
+                <img src="{{ url_for('static', filename=prop['image_url']) }}" class="property-image" alt="{{ prop['title'] }}">
+                <div class="property-content">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="property-title mb-0">{{ prop['title'] }}</h3>
+                        <p class="property-price mb-0">{{ prop['price'] }}</p>
+                    </div>
+                    <div class="text-muted mb-2 small"><i class="fas fa-map-marker-alt me-2"></i>{{ prop['location'] }}</div>
+                    <div class="text-muted mb-2 small"><i class="fas fa-vector-square me-2"></i>Land: {{ prop['land_size'] }}</div>
+                    <div class="property-meta">
+                        <span><i class="fas fa-bed me-2"></i> {{ prop['bedrooms'] }} Beds</span>
+                        <span><i class="fas fa-star me-2"></i> {{ prop['feature'] }}</span>
+                    </div>
+                    {% if prop['status'] == 'active' %}
+                    <button class="btn btn-primary-custom w-100 mt-3 pt-2 pb-2" onclick="bookProperty(this, {{ prop['id'] }})">Book Now</button>
+                    {% else %}
+                    <button class="btn btn-secondary w-100 mt-3 pt-2 pb-2" disabled>Not Available</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="col-12 text-center text-muted">No trending properties found.</div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="container py-5 mt-5">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <div class="mb-4">
+                <div class="bg-primary d-inline-block p-3 rounded-4 mb-4" style="background-color: var(--primary-color) !important;">
+                    <i class="fas fa-home fa-2x text-white"></i>
+                </div>
+                <h2 class="display-5 fw-bold mb-4">The Easiest Method To Find A House</h2>
+                <p class="text-muted fs-5 mb-5">Our intelligent curation engine simplifies the search process, connecting you with elite properties that match your lifestyle through an intuitive editorial experience.</p>
+                <button class="btn btn-primary-custom px-5 py-3">Learn Our Process</button>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80" class="img-fluid rounded-5 shadow-lg" alt="Feature Image">
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleWishlist(btn, propertyId) {
+    fetch(`/wishlist/toggle/${propertyId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (response.redirected) {
+            window.location.href = response.url;
+            return;
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data && data.status === 'success') {
+            if (data.action === 'added') {
+                btn.classList.add('active');
+                btn.querySelector('i').classList.replace('far', 'fas');
+            } else {
+                btn.classList.remove('active');
+                btn.querySelector('i').classList.replace('fas', 'far');
+            }
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function bookProperty(btn, propertyId) {
+    if (!confirm('Confirm booking for this property?')) return;
+    
+    fetch(`/property/book/${propertyId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (response.redirected) {
+            window.location.href = response.url;
+            return;
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data && data.status === 'success') {
+            alert(data.message);
+            btn.classList.replace('btn-primary-custom', 'btn-secondary');
+            btn.innerText = 'Not Available';
+            btn.disabled = true;
+            btn.onclick = null;
+        } else if (data && data.status === 'error') {
+            alert(data.message);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,905 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - Property Hub{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Admin Layout ──────────────────────────────────────────────────── */
+  .admin-wrapper { display: flex; min-height: 100vh; }
+
+  .admin-sidebar {
+    width: 260px; min-width: 260px;
+    background: linear-gradient(180deg, #0d0d0d 0%, #111 100%);
+    border-right: 1px solid rgba(255,255,255,.07);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 2rem 0;
+  }
+  .admin-sidebar .brand {
+    padding: 0 1.5rem 2rem;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    margin-bottom: 1.5rem;
+  }
+  .admin-sidebar .brand h5 {
+    color: #fff; font-weight: 700; margin: 0;
+    font-size: .95rem; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .admin-sidebar .brand small { color: #888; font-size: .78rem; }
+
+  .sidebar-nav a {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .75rem 1.5rem; color: #aaa;
+    text-decoration: none; font-size: .9rem;
+    border-left: 3px solid transparent;
+    transition: all .2s;
+  }
+  .sidebar-nav a:hover, .sidebar-nav a.active {
+    color: #fff; border-left-color: var(--primary-color);
+    background: rgba(255,255,255,.04);
+  }
+  .sidebar-nav a i { width: 18px; text-align: center; }
+  .sidebar-nav .nav-section {
+    padding: 1.5rem 1.5rem .5rem;
+    color: #555; font-size: .7rem;
+    text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .sidebar-logout {
+    margin-top: auto; padding: .75rem 1.5rem;
+    display: flex; align-items: center; gap: .75rem;
+    color: #e74c3c; cursor: pointer; font-size: .9rem;
+    text-decoration: none; border-left: 3px solid transparent;
+    transition: all .2s;
+  }
+  .sidebar-logout:hover { background: rgba(231,76,60,.08); }
+
+  /* ── Main Content ─────────────────────────────────────────────────── */
+  .admin-main { flex: 1; padding: 2rem 2.5rem; overflow-y: auto; }
+
+  /* ── Stat Cards ─────────────────────────────────────────────────────── */
+  .stat-card {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 16px; padding: 1.5rem;
+    position: relative; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  .stat-card .icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem; font-size: 1.2rem;
+  }
+  .stat-card .value { font-size: 2rem; font-weight: 700; line-height: 1; }
+  .stat-card .label { color: #888; font-size: .8rem; text-transform: uppercase;
+                       letter-spacing: 1px; margin-top: .3rem; }
+
+  /* ── Tables ─────────────────────────────────────────────────────────── */
+  .admin-table { border-radius: 16px; overflow: hidden;
+                 border: 1px solid rgba(255,255,255,.07); }
+  .admin-table table { margin: 0; }
+  .admin-table thead th {
+    background: rgba(255,255,255,.05);
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    color: #aaa; font-size: .78rem;
+    text-transform: uppercase; letter-spacing: 1px; padding: 1rem;
+  }
+  .admin-table tbody td {
+    border-bottom: 1px solid rgba(255,255,255,.05);
+    padding: .85rem 1rem; vertical-align: middle;
+    color: #ddd; font-size: .88rem;
+  }
+  .admin-table tbody tr:last-child td { border-bottom: none; }
+  .admin-table tbody tr:hover td { background: rgba(255,255,255,.03); }
+
+  /* ── Add Property Card ──────────────────────────────────────────────── */
+  .form-card {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 16px; padding: 2rem;
+  }
+  .form-card .form-control, .form-card .form-select {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #fff; border-radius: 8px;
+  }
+  .form-card .form-control::placeholder { color: #666; }
+  .form-card .form-control:focus, .form-card .form-select:focus {
+    background: rgba(255,255,255,.09);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(255,107,53,.2);
+    color: #fff;
+  }
+  .form-card .form-select option { background: #1a1a1a; }
+  .form-card label { color: #aaa; font-size: .78rem;
+                     text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── Section header ─────────────────────────────────────────────────── */
+  .section-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .section-hdr h4 { margin: 0; font-weight: 700; font-size: 1.05rem; }
+
+  /* ── Activity pill ──────────────────────────────────────────────────── */
+  .act-row { display: flex; gap: .75rem; align-items: flex-start;
+             padding: .6rem 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .act-row:last-child { border-bottom: none; }
+  .act-dot { width: 8px; height: 8px; border-radius: 50%;
+              background: var(--primary-color); margin-top: 5px; flex-shrink: 0; }
+  .act-text { font-size: .85rem; color: #ddd; }
+  .act-time { font-size: .75rem; color: #666; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="admin-wrapper">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════════════════════ -->
+  <aside class="admin-sidebar d-flex flex-column">
+    <div class="brand">
+      <h5><i class="fas fa-shield-alt me-2" style="color:var(--primary-color)"></i>Admin Panel</h5>
+      <small>{{ session['user_name'] }} &nbsp;·&nbsp; {{ session['user_email'] }}</small>
+    </div>
+
+    <nav class="sidebar-nav flex-grow-1">
+      <p class="nav-section">Main</p>
+      <a href="#overview"   class="active" onclick="showTab('overview',this)"><i class="fas fa-th-large"></i> Overview</a>
+      <a href="#properties" onclick="showTab('properties',this)"><i class="fas fa-home"></i> Properties</a>
+      <a href="#bookings"   onclick="showTab('bookings',this)"><i class="fas fa-calendar-alt"></i> Bookings</a>
+      <a href="#enquiries"  onclick="showTab('enquiries',this)"><i class="fas fa-envelope-open-text"></i> Enquiries</a>
+      <a href="#add"        onclick="showTab('add',this)"><i class="fas fa-plus-circle"></i> Add Property</a>
+
+      <p class="nav-section">Insights</p>
+      <a href="#users"    onclick="showTab('users',this)"><i class="fas fa-users"></i> Users</a>
+      <a href="#activity" onclick="showTab('activity',this)"><i class="fas fa-history"></i> Activity Log</a>
+
+      <p class="nav-section">Submissions</p>
+      <a href="#user_listings" onclick="showTab('user_listings',this)" style="position:relative;">
+        <i class="fas fa-inbox"></i> User Submissions
+        {% if pending_listings_count > 0 %}
+          <span class="badge rounded-pill position-absolute"
+                style="background:#ef4444; font-size:.65rem; top:8px; right:14px;">{{ pending_listings_count }}</span>
+        {% endif %}
+      </a>
+    </nav>
+
+    <a href="{{ url_for('main.logout') }}" class="sidebar-logout">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </a>
+  </aside>
+
+  <!-- ══ MAIN CONTENT ═════════════════════════════════════════════════════ -->
+  <main class="admin-main">
+
+    <!-- Page title -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-0">Admin Dashboard</h2>
+        <p class="text-muted small mb-0">Welcome back, {{ session['user_name'] }}!</p>
+      </div>
+      <button class="btn btn-primary-custom btn-sm px-4" onclick="showTab('add', document.querySelector('.sidebar-nav a:nth-child(3)'))">
+        <i class="fas fa-plus me-2"></i>Add Property
+      </button>
+    </div>
+
+    <!-- ─────────────────── OVERVIEW TAB ─────────────────────────────── -->
+    <div id="tab-overview">
+
+      <!-- Stats Row -->
+      <div class="row g-4 mb-4">
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon" style="background:rgba(255,107,53,.15); color:var(--primary-color);">
+              <i class="fas fa-home"></i>
+            </div>
+            <div class="value">{{ total_properties }}</div>
+            <div class="label">Total Properties</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon" style="background:rgba(52,211,153,.15); color:#34d399;">
+              <i class="fas fa-users"></i>
+            </div>
+            <div class="value">{{ total_users }}</div>
+            <div class="label">Registered Users</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon" style="background:rgba(96,165,250,.15); color:#60a5fa;">
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="value">{{ active_props }}</div>
+            <div class="label">Active Listings</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graph Row -->
+      <div class="row g-4 mb-4">
+        <div class="col-md-7">
+          <div class="form-card h-100">
+            <div class="section-hdr">
+              <h4><i class="fas fa-chart-line me-2" style="color:var(--primary-color)"></i>Booking Analysis</h4>
+              <span class="small text-muted">Last 7 Days</span>
+            </div>
+            <div style="height: 300px; position: relative;">
+                <canvas id="bookingChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-5">
+          <div class="form-card h-100">
+            <div class="section-hdr">
+              <h4><i class="fas fa-users me-2" style="color:var(--primary-color)"></i>New Users</h4>
+            </div>
+            {% if recent_users %}
+              {% for u in recent_users[:6] %}
+              <div class="act-row">
+                <div class="act-dot" style="background:#34d399;"></div>
+                <div>
+                  <div class="act-text"><strong>{{ u['name'] }}</strong></div>
+                  <div class="act-time">{{ u['email'] }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-muted small">No users yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PROPERTIES TAB ───────────────────────────── -->
+    <div id="tab-properties" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-home me-2" style="color:var(--primary-color)"></i>All Properties</h4>
+        <span class="badge bg-secondary">{{ total_properties }} total</span>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Location</th>
+              <th>Price</th>
+              <th>Beds</th>
+              <th>Status</th>
+              <th>Added</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if all_properties %}
+              {% for p in all_properties %}
+              <tr>
+                <td>{{ p['id'] }}</td>
+                <td><strong>{{ p['title'] }}</strong></td>
+                <td>{{ p['location'] }}</td>
+                <td>{{ p['price'] }}</td>
+                <td>{{ p['bedrooms'] }}</td>
+                <td>
+                  {% if p['status'] == 'active' %}
+                    <span class="badge bg-success">Active</span>
+                  {% elif p['status'] == 'booked' %}
+                    <span class="badge bg-danger">Booked</span>
+                  {% else %}
+                    <span class="badge bg-warning text-dark">{{ p['status']|capitalize }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted">{{ (p['created_at']|string)[:10] }}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editModal{{ p['id'] }}" title="Edit Property">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('main.admin_toggle_property', property_id=p['id']) }}" class="d-inline">
+                    <button class="btn btn-sm btn-outline-warning" title="Toggle Status">
+                      <i class="fas fa-toggle-on"></i>
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ url_for('main.admin_delete_property', property_id=p['id']) }}" class="d-inline"
+                        onsubmit="return confirm('Delete {{ p['title'] }}?')">
+                    <button class="btn btn-sm btn-outline-danger">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+
+                  <!-- Edit Modal -->
+                  <div class="modal fade" id="editModal{{ p['id'] }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                      <div class="modal-content" style="background:#1a1a1a; border: 1px solid rgba(255,255,255,.1);">
+                        <div class="modal-header border-0">
+                          <h5 class="modal-title text-white">Edit Property</h5>
+                          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <form method="POST" action="{{ url_for('main.admin_edit_property', property_id=p['id']) }}" enctype="multipart/form-data">
+                          <div class="modal-body text-start">
+                            <div class="row g-3 form-card" style="padding:0; border:none; background:transparent;">
+                              <div class="col-md-8">
+                                <label class="form-label text-white-50">Property Title *</label>
+                                <input type="text" class="form-control" name="title" required value="{{ p['title'] }}">
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label text-white-50">Bedrooms *</label>
+                                <select class="form-select" name="bedrooms" required>
+                                  {% for i in range(1, 8) %}
+                                    <option value="{{ i }}" {% if p['bedrooms']|int == i %}selected{% endif %}>{{ i }} BHK</option>
+                                  {% endfor %}
+                                </select>
+                              </div>
+                              <div class="col-md-6">
+                                <label class="form-label text-white-50">Location *</label>
+                                <input type="text" class="form-control" name="location" required value="{{ p['location'] }}">
+                              </div>
+                              <div class="col-md-6">
+                                <label class="form-label text-white-50">Price *</label>
+                                <input type="text" class="form-control" name="price" required value="{{ p['price'] }}">
+                              </div>
+                              <div class="col-md-6">
+                                <label class="form-label text-white-50">Land Size *</label>
+                                <input type="text" class="form-control" name="land_size" required value="{{ p['land_size'] }}">
+                              </div>
+                              <div class="col-md-6">
+                                <label class="form-label text-white-50">Key Feature *</label>
+                                <input type="text" class="form-control" name="feature" required value="{{ p['feature'] }}">
+                              </div>
+                              <div class="col-md-8">
+                                <label class="form-label text-white-50">Upload New Image (Optional)</label>
+                                <input type="file" class="form-control" name="image" accept="image/*">
+                                <div class="form-text text-muted small">Current: {{ p['image_url'] }}</div>
+                              </div>
+                              <div class="col-md-4">
+                                <label class="form-label text-white-50">Status</label>
+                                <select class="form-select" name="status">
+                                  <option value="active" {% if p['status'] == 'active' %}selected{% endif %}>Active</option>
+                                  <option value="pending" {% if p['status'] == 'pending' %}selected{% endif %}>Pending</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="modal-footer border-0">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="8" class="text-center text-muted py-4">No properties yet. Add your first listing!</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────────── ADD PROPERTY TAB ─────────────────────────── -->
+    <div id="tab-add" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-plus-circle me-2" style="color:var(--primary-color)"></i>Add New Property</h4>
+      </div>
+
+      <div class="form-card">
+        <form method="POST" action="{{ url_for('main.admin_add_property') }}" enctype="multipart/form-data">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">Property Title *</label>
+              <input type="text" class="form-control" name="title" required placeholder="e.g. Aura Grande Villa">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Bedrooms *</label>
+              <select class="form-select" name="bedrooms" required>
+                {% for i in range(1, 8) %}
+                  <option value="{{ i }}">{{ i }} BHK</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Location *</label>
+              <input type="text" class="form-control" name="location" required placeholder="City / Area">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Price (INR) *</label>
+              <input type="text" class="form-control" name="price" required placeholder="e.g. Rs.1,50,00,000">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Land Size *</label>
+              <input type="text" class="form-control" name="land_size" required placeholder="e.g. 30x40sq">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Key Feature *</label>
+              <input type="text" class="form-control" name="feature" required placeholder="e.g. Private Pool, Garden">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Upload Property Image</label>
+              <input type="file" class="form-control" name="image" accept="image/*">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select class="form-select" name="status">
+                <option value="active">Active</option>
+                <option value="pending">Pending</option>
+              </select>
+            </div>
+            <div class="col-12 mt-2">
+              <button type="submit" class="btn btn-primary-custom px-5 py-2">
+                <i class="fas fa-plus me-2"></i>Add Property
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- ─────────────────── BOOKINGS TAB ─────────────────────────── -->
+    <div id="tab-bookings" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-calendar-check me-2" style="color:var(--primary-color)"></i>Property Bookings</h4>
+        <span class="badge bg-secondary">{{ bookings|length }} total</span>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Property</th>
+              <th>Customer</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Time</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if bookings %}
+              {% for b in bookings %}
+              <tr>
+                <td>{{ b['id'] }}</td>
+                <td><strong>{{ b['property_title'] }}</strong></td>
+                <td>{{ b['user_name'] }}</td>
+                <td class="text-muted">{{ b['user_email'] }}</td>
+                <td>
+                    <span class="badge {% if b['status'] == 'pending' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                        {{ b['status']|upper }}
+                    </span>
+                </td>
+                <td class="text-muted">{{ b['created_at'] }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('main.admin_toggle_property', property_id=b['property_id']) }}" class="d-inline">
+                    <button class="btn btn-sm btn-outline-success" title="Mark as Available / Active">
+                      <i class="fas fa-undo me-1"></i>Reset
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-4">No bookings received yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────────── ENQUIRIES TAB ─────────────────────────── -->
+    <div id="tab-enquiries" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-envelope-open-text me-2" style="color:var(--primary-color)"></i>Customer Enquiries</h4>
+        <span class="badge bg-secondary">{{ enquiries|length }} total</span>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Subject</th>
+              <th>Message</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if enquiries %}
+              {% for e in enquiries %}
+              <tr>
+                <td>{{ e['id'] }}</td>
+                <td><strong>{{ e['name'] }}</strong></td>
+                <td>{{ e['email'] }}</td>
+                <td><span class="badge bg-info text-dark">{{ e['subject'] }}</span></td>
+                <td style="max-width: 300px; white-space: normal;">{{ e['message'] }}</td>
+                <td class="text-muted small">{{ e['created_at'] }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No enquiries received yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────────── USERS TAB ────────────────────────────────── -->
+    <div id="tab-users" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-users me-2" style="color:var(--primary-color)"></i>Registered Users</h4>
+        <span class="badge bg-secondary">{{ total_users }} users</span>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if recent_users %}
+              {% for u in recent_users %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td><i class="fas fa-user-circle me-2 text-muted"></i>{{ u['name'] }}</td>
+                <td>{{ u['email'] }}</td>
+                <td class="text-muted">{{ (u['created_at']|string)[:10] }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No users registered yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────────── ACTIVITY TAB ─────────────────────────────── -->
+    <div id="tab-activity" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-history me-2" style="color:var(--primary-color)"></i>Full Activity Log</h4>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Action</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if activity %}
+              {% for act in activity %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ act['user_name'] }}</strong></td>
+                <td class="text-muted">{{ act['user_email'] }}</td>
+                <td>
+                  {% if 'Signed up' in act['action'] %}
+                    <span class="badge bg-success">{{ act['action'] }}</span>
+                  {% elif 'Logged in' in act['action'] %}
+                    <span class="badge bg-primary">{{ act['action'] }}</span>
+                  {% elif 'Added property' in act['action'] %}
+                    <span class="badge" style="background:var(--primary-color)">{{ act['action'] }}</span>
+                  {% elif 'Deleted' in act['action'] %}
+                    <span class="badge bg-danger">{{ act['action'] }}</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ act['action'] }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted">{{ act['created_at'] }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No activity yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─────────────────── USER SUBMISSIONS TAB ─────────────────────────── -->
+    <div id="tab-user_listings" style="display:none;">
+      <div class="section-hdr mb-4">
+        <h4><i class="fas fa-inbox me-2" style="color:var(--primary-color)"></i>User Submitted Properties</h4>
+        <span class="badge bg-secondary">{{ user_listings|length }} total
+          {% if pending_listings_count > 0 %}
+            &nbsp;·&nbsp;<span style="color:#ef4444;">{{ pending_listings_count }} pending</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="admin-table">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Property</th>
+              <th>Submitted By</th>
+              <th>Price</th>
+              <th>Size</th>
+              <th>Amenities</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if user_listings %}
+              {% for lst in user_listings %}
+              <tr>
+                <td>{{ lst['id'] }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="{{ url_for('static', filename=lst['image_url']) }}"
+                         style="width:44px;height:36px;object-fit:cover;border-radius:6px;" alt="">
+                    <strong>{{ lst['title'] }}</strong>
+                  </div>
+                  <small class="text-muted">{{ lst['location'] }}</small>
+                </td>
+                <td>
+                  <div>{{ lst['user_name'] }}</div>
+                  <small class="text-muted">{{ lst['user_email'] }}</small>
+                </td>
+                <td>{{ lst['price'] }}</td>
+                <td>{{ lst['land_size'] }}</td>
+                <td>
+                  {% if lst['has_pool'] %}<span class="badge bg-secondary me-1"><i class="fas fa-swimming-pool"></i></span>{% endif %}
+                  {% if lst['has_garden'] %}<span class="badge bg-secondary me-1"><i class="fas fa-seedling"></i></span>{% endif %}
+                  {% if lst['has_balcony'] %}<span class="badge bg-secondary"><i class="fas fa-building"></i></span>{% endif %}
+                </td>
+                <td>
+                  {% if lst['status'] == 'pending' %}
+                    <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
+                  {% elif lst['status'] == 'approved' %}
+                    <span class="badge bg-success"><i class="fas fa-check me-1"></i>Approved</span>
+                  {% else %}
+                    <span class="badge bg-danger"><i class="fas fa-times me-1"></i>Rejected</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small">{{ (lst['created_at']|string)[:10] }}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-outline-info"
+                          data-bs-toggle="modal"
+                          data-bs-target="#reviewModal{{ lst['id'] }}">
+                    <i class="fas fa-eye me-1"></i>Review
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="9" class="text-center text-muted py-5">No user submissions yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── Review Modals (rendered OUTSIDE the table to prevent DOM breakage) ── -->
+      {% if user_listings %}
+        {% for lst in user_listings %}
+        <div class="modal fade" id="reviewModal{{ lst['id'] }}" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-xl">
+            <div class="modal-content" style="background:#161616; border:1px solid rgba(255,255,255,.1);">
+              <div class="modal-header border-0">
+                <h5 class="modal-title text-white">
+                  <i class="fas fa-inbox me-2" style="color:var(--primary-color)"></i>
+                  Review Listing — {{ lst['title'] }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+              <form method="POST"
+                    action="{{ url_for('main.admin_review_listing', listing_id=lst['id']) }}"
+                    enctype="multipart/form-data">
+                <div class="modal-body">
+                  <div class="row g-4">
+                    <!-- Left: Submitted Image & Submitter info -->
+                    <div class="col-md-4">
+                      <img src="{{ url_for('static', filename=lst['image_url']) }}"
+                           class="img-fluid rounded-3 mb-3" style="max-height:220px;width:100%;object-fit:cover;" alt="">
+                      <div class="p-3 rounded-3" style="background:rgba(255,255,255,.04);">
+                        <p class="mb-1 small text-muted text-uppercase" style="letter-spacing:1px;">Submitted By</p>
+                        <p class="mb-0 fw-bold">{{ lst['user_name'] }}</p>
+                        <p class="mb-0 small text-muted">{{ lst['user_email'] }}</p>
+                        <hr style="border-color:rgba(255,255,255,.1);">
+                        <p class="mb-1 small text-muted text-uppercase" style="letter-spacing:1px;">Current Status</p>
+                        {% if lst['status'] == 'pending' %}
+                          <span class="badge bg-warning text-dark">Pending Review</span>
+                        {% elif lst['status'] == 'approved' %}
+                          <span class="badge bg-success">Approved &amp; Published</span>
+                        {% else %}
+                          <span class="badge bg-danger">Rejected</span>
+                        {% endif %}
+                        {% if lst['admin_note'] %}
+                        <hr style="border-color:rgba(255,255,255,.1);">
+                        <p class="mb-1 small text-muted text-uppercase" style="letter-spacing:1px;">Previous Admin Note</p>
+                        <p class="small mb-0">{{ lst['admin_note'] }}</p>
+                        {% endif %}
+                      </div>
+                      <div class="mt-3">
+                        <label class="form-label text-white-50" style="font-size:.75rem; text-transform:uppercase; letter-spacing:1px;">Update Image (Optional)</label>
+                        <input type="file" class="form-control form-control-sm" name="image" accept="image/*"
+                               style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;">
+                      </div>
+                    </div>
+
+                    <!-- Right: Editable fields -->
+                    <div class="col-md-8">
+                      <div class="row g-3 form-card" style="padding:0;border:none;background:transparent;">
+                        <div class="col-md-8">
+                          <label class="form-label text-white-50">Property Name *</label>
+                          <input type="text" class="form-control" name="title" required value="{{ lst['title'] }}">
+                        </div>
+                        <div class="col-md-4">
+                          <label class="form-label text-white-50">Bedrooms</label>
+                          <select class="form-select" name="bedrooms">
+                            {% for i in range(1,8) %}
+                              <option value="{{ i }}" {% if lst['bedrooms']|int == i %}selected{% endif %}>{{ i }} BHK</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label text-white-50">Location *</label>
+                          <input type="text" class="form-control" name="location" required value="{{ lst['location'] }}">
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label text-white-50">Price (₹) *</label>
+                          <input type="text" class="form-control" name="price" required value="{{ lst['price'] }}">
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label text-white-50">Property Size *</label>
+                          <input type="text" class="form-control" name="land_size" required value="{{ lst['land_size'] }}">
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label text-white-50">Amenities</label>
+                          <div class="d-flex gap-3 flex-wrap mt-2">
+                            <div class="form-check">
+                              <input class="form-check-input" type="checkbox" name="has_pool" value="1"
+                                     id="pool_{{ lst['id'] }}" {% if lst['has_pool'] %}checked{% endif %}>
+                              <label class="form-check-label text-white-50" for="pool_{{ lst['id'] }}">
+                                <i class="fas fa-swimming-pool me-1"></i>Pool
+                              </label>
+                            </div>
+                            <div class="form-check">
+                              <input class="form-check-input" type="checkbox" name="has_garden" value="1"
+                                     id="garden_{{ lst['id'] }}" {% if lst['has_garden'] %}checked{% endif %}>
+                              <label class="form-check-label text-white-50" for="garden_{{ lst['id'] }}">
+                                <i class="fas fa-seedling me-1"></i>Garden
+                              </label>
+                            </div>
+                            <div class="form-check">
+                              <input class="form-check-input" type="checkbox" name="has_balcony" value="1"
+                                     id="balcony_{{ lst['id'] }}" {% if lst['has_balcony'] %}checked{% endif %}>
+                              <label class="form-check-label text-white-50" for="balcony_{{ lst['id'] }}">
+                                <i class="fas fa-building me-1"></i>Balcony
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <label class="form-label text-white-50">Admin Note (visible to user)</label>
+                          <textarea class="form-control" name="admin_note" rows="3"
+                                    placeholder="Optional note to the user about this listing…" style="resize:vertical;">{{ lst['admin_note'] or '' }}</textarea>
+                        </div>
+                      </div>
+
+                      <!-- Hidden action field set by JS before submit -->
+                      <input type="hidden" name="action" id="actionField_{{ lst['id'] }}" value="">
+
+                      <!-- Action buttons -->
+                      <div class="d-flex gap-3 mt-4">
+                        <button type="button"
+                                class="btn btn-success px-4 py-2 fw-bold"
+                                onclick="submitReview({{ lst['id'] }}, 'approve')">
+                          <i class="fas fa-check-circle me-2"></i>Approve &amp; Publish
+                        </button>
+                        <button type="button"
+                                class="btn btn-danger px-4 py-2 fw-bold"
+                                onclick="submitReview({{ lst['id'] }}, 'reject')">
+                          <i class="fas fa-times-circle me-2"></i>Reject
+                        </button>
+                        <button type="button" class="btn btn-secondary px-4 py-2" data-bs-dismiss="modal">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+  </main>
+</div>
+
+<script>
+const tabs = ['overview','properties','bookings','enquiries','add','users','activity','user_listings'];
+
+function showTab(name, linkEl) {
+  tabs.forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = (t === name) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+}
+
+// ── Review listing: set hidden action field then submit the form ──────────────
+function submitReview(listingId, action) {
+  const msg = action === 'approve'
+    ? 'Approve and publish this listing on the site?'
+    : 'Reject this listing? The user will be notified with "Your property is denied".';
+
+  if (!confirm(msg)) return;
+
+  // Set the hidden action input inside that modal's form
+  const field = document.getElementById('actionField_' + listingId);
+  if (!field) { alert('Error: action field not found'); return; }
+  field.value = action;
+
+  // Submit the closest form
+  field.closest('form').submit();
+}
+
+// Handle direct hash links
+window.addEventListener('DOMContentLoaded', () => {
+  const hash = location.hash.replace('#','') || 'overview';
+  const link = document.querySelector(`.sidebar-nav a[href="#${hash}"]`);
+  showTab(hash, link);
+});
+
+// ── Chart Initialization ───────────────────────────────────────────────
+const ctx = document.getElementById('bookingChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+            label: 'Bookings',
+            data: {{ chart_data|tojson }},
+            borderColor: '#FF3D00',
+            backgroundColor: 'rgba(255, 61, 0, 0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#FF3D00',
+            pointRadius: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(255,255,255,0.05)' },
+                ticks: { color: '#888', stepSize: 1 }
+            },
+            x: {
+                grid: { display: false },
+                ticks: { color: '#888' }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

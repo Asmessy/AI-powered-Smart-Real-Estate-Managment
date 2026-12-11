@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="container py-5">
+    <div class="row mb-5 pt-5">
+        <div class="col-md-12 text-center">
+            <h1 class="display-4 fw-bold">Explore Our Properties</h1>
+            <p class="text-muted fs-5">Find the perfect matches for your lifestyle and budget.</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <form action="{{ url_for('main.properties') }}" method="GET" class="search-container">
+                 <div class="search-item">
+                    <span class="search-label">Location</span>
+                    <select name="location" class="search-input bg-transparent text-light border-0 w-100" style="cursor:pointer; appearance:none; -webkit-appearance:none; outline:none;">
+                        <option value="" disabled selected style="background:#111; color:#888;">City, Street</option>
+                        <option value="Dharwad" style="background:#111; color:white;">Dharwad</option>
+                        <option value="Hubli" style="background:#111; color:white;">Hubli</option>
+                        <option value="Belgavi" style="background:#111; color:white;">Belgavi</option>
+                        <option value="Mysore" style="background:#111; color:white;">Mysore</option>
+                        <option value="Dandeli" style="background:#111; color:white;">Dandeli</option>
+                    </select>
+                </div>
+                <div class="search-item border-start border-secondary ps-4">
+                    <span class="search-label">Property Type</span>
+                    <select name="type" class="search-input bg-transparent text-light border-0 w-100" style="cursor:pointer; appearance:none; -webkit-appearance:none; outline:none;">
+                        <option value="" disabled selected style="background:#111; color:#888;">Typology of rent</option>
+                        <option value="House" style="background:#111; color:white;">House</option>
+                        <option value="Villa" style="background:#111; color:white;">Villa</option>
+                        <option value="Apartment" style="background:#111; color:white;">Apartment</option>
+                    </select>
+                </div>
+                <div class="search-item border-start border-secondary ps-4">
+                    <span class="search-label">Price Range</span>
+                    <select name="budget" class="search-input bg-transparent text-light border-0 w-100" style="cursor:pointer; appearance:none; -webkit-appearance:none; outline:none;">
+                        <option value="" disabled selected style="background:#111; color:#888;">Price</option>
+                        <option value="10-20L" style="background:#111; color:white;">₹10,00,000 - ₹20,00,000</option>
+                        <option value="50-80L" style="background:#111; color:white;">₹50,00,000 - ₹80,00,000</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary-custom px-4">Filter</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="row">
+        {% if properties %}
+        {% for prop in properties %}
+        <div class="col-md-4 mb-4">
+            <div class="property-card">
+                <div class="wishlist-btn {% if prop['id'] in wishlist_ids %}active{% endif %}" 
+                     onclick="toggleWishlist(this, {{ prop['id'] }})">
+                    <i class="far fa-heart"></i>
+                </div>
+                <img src="{{ url_for('static', filename=prop['image_url']) }}" class="property-image" alt="{{ prop['title'] }}">
+                <div class="property-content">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="property-title mb-0">{{ prop['title'] }}</h3>
+                        <p class="property-price mb-0">{{ prop['price'] }}</p>
+                    </div>
+                    <div class="text-muted mb-2 small"><i class="fas fa-map-marker-alt me-2"></i>{{ prop['location'] }}</div>
+                    <div class="text-muted mb-2 small"><i class="fas fa-vector-square me-2"></i>Land: {{ prop['land_size'] }}</div>
+                    <div class="property-meta">
+                        <span><i class="fas fa-bed me-2"></i> {{ prop['bedrooms'] }} Beds</span>
+                        <span><i class="fas fa-star me-2"></i> {{ prop['feature'] }}</span>
+                    </div>
+                    {% if prop['status'] == 'active' %}
+                    <button class="btn btn-primary-custom w-100 mt-3 pt-2 pb-2" onclick="bookProperty(this, {{ prop['id'] }})">Book Now</button>
+                    {% else %}
+                    <button class="btn btn-secondary w-100 mt-3 pt-2 pb-2" disabled>Not Available</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="col-12 text-center text-muted py-5">No active properties available at the moment.</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleWishlist(btn, propertyId) {
+    fetch(`/wishlist/toggle/${propertyId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (response.redirected) {
+            window.location.href = response.url;
+            return;
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data && data.status === 'success') {
+            if (data.action === 'added') {
+                btn.classList.add('active');
+                btn.querySelector('i').classList.replace('far', 'fas');
+            } else {
+                btn.classList.remove('active');
+                btn.querySelector('i').classList.replace('fas', 'far');
+            }
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+function bookProperty(btn, propertyId) {
+    if (!confirm('Confirm booking for this property?')) return;
+    
+    fetch(`/property/book/${propertyId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (response.redirected) {
+            window.location.href = response.url;
+            return;
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data && data.status === 'success') {
+            alert(data.message);
+            // Update button to show unavailable
+            btn.classList.replace('btn-primary-custom', 'btn-secondary');
+            btn.innerText = 'Not Available';
+            btn.disabled = true;
+            btn.onclick = null;
+        } else if (data && data.status === 'error') {
+            alert(data.message);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+</script>
+{% endblock %}

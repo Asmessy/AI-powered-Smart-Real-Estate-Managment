@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Property Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-sidebar">
+            <a href="{{ url_for('main.home') }}">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Property Hub" class="auth-sidebar-logo">
+            </a>
+        </div>
+
+        <div class="auth-content">
+            <div class="auth-card">
+                <h2 class="text-center mb-4 fw-bold">Create Account</h2>
+                <p class="text-center text-muted mb-4">Sign up to start exploring premium properties.</p>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form id="signupForm" method="POST" action="{{ url_for('main.signup') }}">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">FULL NAME</label>
+                        <input type="text" class="form-control" name="name" required placeholder="Enter your full name">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">EMAIL ADDRESS</label>
+                        <input type="email" class="form-control" name="email" required placeholder="name@gmail.com">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">PASSWORD</label>
+                        <input type="password" class="form-control" name="password" id="password" required placeholder="Min 6 chars, uppercase, number & symbol">
+                        <div id="passwordHelp" class="form-text text-muted small mt-1">
+                            Must be 6+ characters with uppercase, lowercase, number &amp; symbol (@$!%*?&amp;#).
+                        </div>
+                        <div id="passwordError" class="text-danger small mt-1 d-none">
+                            Password does not meet the requirements.
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-primary-custom w-100 py-3 mt-4">
+                        <i class="fas fa-user-plus me-2"></i>Create Account
+                    </button>
+
+                    <p class="text-center mt-4 text-muted mb-0">
+                        Already have an account? <a href="{{ url_for('main.login') }}" style="color: var(--primary-color);">Login</a>
+                    </p>
+                    <p class="text-center mt-2 mb-0">
+                        <a href="{{ url_for('main.home') }}" class="text-muted small">← Back to Home</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.getElementById('signupForm').addEventListener('submit', function(e) {
+        const password = document.getElementById('password').value;
+        const errorDiv = document.getElementById('passwordError');
+        // Minimum 6 chars, at least one uppercase, lowercase, digit, special char
+        const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{6,}$/;
+
+        if (!regex.test(password)) {
+            e.preventDefault();
+            errorDiv.classList.remove('d-none');
+            document.getElementById('password').classList.add('border-danger');
+        } else {
+            errorDiv.classList.add('d-none');
+            document.getElementById('password').classList.remove('border-danger');
+        }
+    });
+    </script>
+</body>
+</html>

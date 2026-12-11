@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Property Hub{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Listing Status Badges ───────────────────────────────────── */
+  .status-pending  { background: linear-gradient(135deg,#f59e0b,#d97706); color:#fff; }
+  .status-approved { background: linear-gradient(135deg,#10b981,#059669); color:#fff; }
+  .status-rejected { background: linear-gradient(135deg,#ef4444,#dc2626); color:#fff; }
+
+  /* ── List Property Form Card ─────────────────────────────────── */
+  .list-form-card {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 20px;
+    padding: 2rem;
+  }
+  .list-form-card .form-control,
+  .list-form-card .form-select {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.13);
+    color: #fff;
+    border-radius: 10px;
+  }
+  .list-form-card .form-control::placeholder { color: #666; }
+  .list-form-card .form-control:focus,
+  .list-form-card .form-select:focus {
+    background: rgba(255,255,255,.10);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(255,107,53,.2);
+    color: #fff;
+  }
+  .list-form-card .form-select option { background: #1a1a1a; }
+  .list-form-card label {
+    color: #aaa; font-size: .78rem;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: .4rem;
+  }
+  .amenity-check label { color: #ddd !important; text-transform: none !important;
+                          letter-spacing: 0 !important; font-size: .9rem !important; }
+  .amenity-check .form-check-input:checked { background-color: var(--primary-color);
+                                             border-color: var(--primary-color); }
+
+  /* ── My Listings Cards ───────────────────────────────────────── */
+  .listing-card {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .listing-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  .listing-card img { width: 100%; height: 160px; object-fit: cover; }
+  .listing-card-body { padding: 1rem; }
+  .listing-card-body h6 { font-weight: 700; margin-bottom: .25rem; }
+  .listing-card-body .price { color: var(--primary-color); font-weight: 600; font-size: .95rem; }
+  .listing-card-body .note { font-size: .78rem; color: #888; margin-top: .4rem; }
+
+  /* Tab pills */
+  .dash-pill-nav .nav-link {
+    color: #aaa; border-radius: 50px; padding: .45rem 1.2rem;
+    font-size: .88rem; border: 1px solid transparent;
+  }
+  .dash-pill-nav .nav-link.active {
+    background: var(--primary-color); color: #fff; border-color: var(--primary-color);
+  }
+  .dash-pill-nav .nav-link:hover:not(.active) {
+    color: #fff; border-color: rgba(255,255,255,.2);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="fw-bold mb-1">Hello, {{ user_name }}! 👋</h1>
+      <p class="text-muted">{{ user_email }} &nbsp;·&nbsp; Welcome back to your Property Hub dashboard.</p>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-4 mb-5">
+    <div class="col-6 col-md-3">
+      <div class="property-card p-4 text-center">
+        <i class="fas fa-heart fa-2x mb-3" style="color:var(--primary-color);"></i>
+        <h3 class="fw-bold mb-1">{{ stats.saved_properties }}</h3>
+        <p class="text-muted small mb-0">Saved Properties</p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="property-card p-4 text-center">
+        <i class="fas fa-calendar-check fa-2x mb-3" style="color:var(--primary-color);"></i>
+        <h3 class="fw-bold mb-1">{{ stats.site_visits }}</h3>
+        <p class="text-muted small mb-0">Site Visits Booked</p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="property-card p-4 text-center">
+        <i class="fas fa-list-alt fa-2x mb-3" style="color:var(--primary-color);"></i>
+        <h3 class="fw-bold mb-1">{{ stats.my_listings }}</h3>
+        <p class="text-muted small mb-0">My Listings</p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="property-card p-4 text-center">
+        <i class="fas fa-bell fa-2x mb-3" style="color:var(--primary-color);"></i>
+        <h3 class="fw-bold mb-1">{{ stats.alerts }}</h3>
+        <p class="text-muted small mb-0">Price Alerts</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Tab Navigation -->
+  <ul class="nav dash-pill-nav mb-4 gap-2 flex-wrap" id="dashTabs">
+    <li class="nav-item">
+      <a class="nav-link active" href="#" onclick="switchDashTab('bookings',this); return false;">
+        <i class="fas fa-calendar-alt me-1"></i> My Bookings
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="#" onclick="switchDashTab('wishlist',this); return false;">
+        <i class="fas fa-heart me-1"></i> My Wishlist
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="#" onclick="switchDashTab('my_listings',this); return false;">
+        <i class="fas fa-list-alt me-1"></i> My Listings
+        {% if stats.my_listings > 0 %}
+          <span class="badge rounded-pill ms-1" style="background:var(--primary-color); font-size:.7rem;">{{ stats.my_listings }}</span>
+        {% endif %}
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="#" onclick="switchDashTab('list_property',this); return false;">
+        <i class="fas fa-plus-circle me-1"></i> List a Property
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="#" onclick="switchDashTab('recommended',this); return false;">
+        <i class="fas fa-star me-1"></i> Recommended
+      </a>
+    </li>
+  </ul>
+
+  <div class="row">
+    <div class="col-md-8">
+
+      <!-- ── BOOKINGS TAB ───────────────────────────────── -->
+      <div id="dash-bookings">
+        <h4 class="mb-4 fw-bold">My Bookings</h4>
+        <div class="row g-3 mb-5">
+          {% if booked %}
+            {% for prop in booked %}
+            <div class="col-md-6 mb-3">
+              <div class="property-card">
+                <div class="badge bg-success position-absolute m-3" style="z-index:10;">Booked</div>
+                <img src="{{ url_for('static', filename=prop['image_url']) }}" class="property-image" alt="{{ prop['title'] }}">
+                <div class="property-content">
+                  <h3 class="property-title">{{ prop['title'] }}</h3>
+                  <p class="property-price">{{ prop['price'] }}</p>
+                  <div class="property-meta d-flex justify-content-between align-items-center mt-2">
+                    <span class="text-muted small">Booked: {{ (prop['booking_date']|string)[:10] }}</span>
+                    <span class="badge bg-primary-custom btn-sm">View Details</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="col-12 text-muted py-4 text-center rounded-4" style="background:rgba(255,255,255,.03);">
+              <i class="fas fa-calendar-times fa-2x mb-2 d-block" style="opacity:.3;"></i>
+              No properties booked yet.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ── WISHLIST TAB ──────────────────────────────── -->
+      <div id="dash-wishlist" style="display:none;">
+        <h4 class="mb-4 fw-bold">My Wishlist</h4>
+        <div class="row g-3">
+          {% if wishlist %}
+            {% for prop in wishlist %}
+            <div class="col-md-6 mb-3">
+              <div class="property-card">
+                <div class="wishlist-btn active" onclick="removeFromWishlist(this, {{ prop['id'] }})">
+                  <i class="fas fa-heart"></i>
+                </div>
+                <img src="{{ url_for('static', filename=prop['image_url']) }}" class="property-image" alt="{{ prop['title'] }}">
+                <div class="property-content">
+                  <h3 class="property-title">{{ prop['title'] }}</h3>
+                  <p class="property-price">{{ prop['price'] }}</p>
+                  <div class="property-meta">
+                    <span><i class="fas fa-bed me-1"></i> {{ prop['bedrooms'] }} Beds</span>
+                    <span><i class="fas fa-star me-1"></i> {{ prop['feature'] }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="col-12 text-muted py-5 text-center rounded-4" style="background:rgba(255,255,255,.03);">
+              <i class="fas fa-heart-broken fa-3x mb-3 d-block" style="opacity:.3;"></i>
+              Your wishlist is empty.<br>
+              <a href="{{ url_for('main.properties') }}" class="text-primary-custom mt-2 d-inline-block">Browse properties</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ── MY LISTINGS TAB ────────────────────────────── -->
+      <div id="dash-my_listings" style="display:none;">
+        <h4 class="mb-4 fw-bold">My Property Listings</h4>
+        {% if my_listings %}
+          <div class="row g-3">
+            {% for lst in my_listings %}
+            <div class="col-md-6">
+              <div class="listing-card">
+                <img src="{{ url_for('static', filename=lst['image_url']) }}" alt="{{ lst['title'] }}">
+                <div class="listing-card-body">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="mb-0">{{ lst['title'] }}</h6>
+                    <span class="badge status-{{ lst['status'] }} ms-2">
+                      {% if lst['status'] == 'pending' %}
+                        <i class="fas fa-clock me-1"></i>Pending
+                      {% elif lst['status'] == 'approved' %}
+                        <i class="fas fa-check-circle me-1"></i>Approved
+                      {% else %}
+                        <i class="fas fa-times-circle me-1"></i>Rejected
+                      {% endif %}
+                    </span>
+                  </div>
+                  <div class="price">{{ lst['price'] }}</div>
+                  <div class="text-muted small mt-1">
+                    <i class="fas fa-map-marker-alt me-1"></i>{{ lst['location'] }}
+                    &nbsp;·&nbsp;
+                    <i class="fas fa-ruler-combined me-1"></i>{{ lst['land_size'] }}
+                  </div>
+                  <!-- Amenities -->
+                  <div class="mt-2 d-flex gap-2 flex-wrap">
+                    {% if lst['has_pool'] %}<span class="badge bg-secondary"><i class="fas fa-swimming-pool me-1"></i>Pool</span>{% endif %}
+                    {% if lst['has_garden'] %}<span class="badge bg-secondary"><i class="fas fa-seedling me-1"></i>Garden</span>{% endif %}
+                    {% if lst['has_balcony'] %}<span class="badge bg-secondary"><i class="fas fa-building me-1"></i>Balcony</span>{% endif %}
+                  </div>
+                  {% if lst['admin_note'] %}
+                  <div class="note mt-2 p-2 rounded" style="background:rgba(255,255,255,.05);">
+                    <i class="fas fa-comment-dots me-1" style="color:var(--primary-color);"></i>
+                    <strong>Admin note:</strong> {{ lst['admin_note'] }}
+                  </div>
+                  {% endif %}
+                  <div class="text-muted small mt-2">Submitted: {{ (lst['created_at']|string)[:10] }}</div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-muted py-5 text-center rounded-4" style="background:rgba(255,255,255,.03);">
+            <i class="fas fa-home fa-3x mb-3 d-block" style="opacity:.3;"></i>
+            You haven't listed any properties yet.<br>
+            <a href="#" onclick="switchDashTab('list_property', document.querySelector('.dash-pill-nav a:nth-child(4)')); return false;"
+               class="text-primary-custom mt-2 d-inline-block">
+              List your first property →
+            </a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- ── LIST A PROPERTY TAB ────────────────────────── -->
+      <div id="dash-list_property" style="display:none;">
+        <h4 class="mb-2 fw-bold">List Your Property</h4>
+        <p class="text-muted mb-4">Submit your property details. Our admin will review and publish it on the site.</p>
+
+        <div class="list-form-card">
+          <form method="POST" action="{{ url_for('main.user_submit_listing') }}" enctype="multipart/form-data">
+            <div class="row g-3">
+
+              <div class="col-md-8">
+                <label>Property Name *</label>
+                <input type="text" class="form-control" name="title" required placeholder="e.g. Green Valley Villa">
+              </div>
+              <div class="col-md-4">
+                <label>Bedrooms *</label>
+                <select class="form-select" name="bedrooms" required>
+                  {% for i in range(1,8) %}
+                    <option value="{{ i }}">{{ i }} BHK</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label>Location / Area *</label>
+                <input type="text" class="form-control" name="location" required placeholder="City / Area">
+              </div>
+              <div class="col-md-6">
+                <label>Price (₹ Rupees) *</label>
+                <input type="text" class="form-control" name="price" required placeholder="e.g. ₹85,00,000">
+              </div>
+
+              <div class="col-md-6">
+                <label>Property Size *</label>
+                <input type="text" class="form-control" name="land_size" required placeholder="e.g. 1200 sq.ft or 30×40">
+              </div>
+              <div class="col-md-6">
+                <label>Property Image</label>
+                <input type="file" class="form-control" name="image" accept="image/*">
+              </div>
+
+              <!-- Amenities -->
+              <div class="col-12">
+                <label>Extra Amenities</label>
+                <div class="d-flex gap-4 mt-2 flex-wrap amenity-check">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="has_pool" id="chkPool" value="1">
+                    <label class="form-check-label" for="chkPool">
+                      <i class="fas fa-swimming-pool me-1" style="color:var(--primary-color);"></i> Swimming Pool
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="has_garden" id="chkGarden" value="1">
+                    <label class="form-check-label" for="chkGarden">
+                      <i class="fas fa-seedling me-1" style="color:var(--primary-color);"></i> Garden
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="has_balcony" id="chkBalcony" value="1">
+                    <label class="form-check-label" for="chkBalcony">
+                      <i class="fas fa-building me-1" style="color:var(--primary-color);"></i> Balcony
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 mt-3">
+                <button type="submit" class="btn btn-primary-custom px-5 py-2">
+                  <i class="fas fa-paper-plane me-2"></i>Submit for Review
+                </button>
+                <p class="text-muted small mt-2">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Your listing will be reviewed by our admin before being published.
+                </p>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── RECOMMENDED TAB ───────────────────────────── -->
+      <div id="dash-recommended" style="display:none;">
+        <h4 class="mb-4 fw-bold">Recommended For You</h4>
+        <div class="row g-3">
+          {% for prop in properties %}
+          <div class="col-md-6 mb-3">
+            <div class="property-card">
+              <img src="{{ url_for('static', filename=prop['image_url']) }}" class="property-image" alt="{{ prop['title'] }}">
+              <div class="property-content">
+                <h3 class="property-title">{{ prop['title'] }}</h3>
+                <p class="property-price">{{ prop['price'] }}</p>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div><!-- /col-md-8 -->
+
+    <!-- Quick Links Sidebar -->
+    <div class="col-md-4">
+      <h4 class="mb-4 fw-bold">Quick Links</h4>
+      <div class="list-group list-group-flush">
+        <a href="#" onclick="switchDashTabFromSidebar('bookings'); return false;"
+           class="list-group-item list-group-item-action bg-transparent text-light border-secondary py-3">
+          <i class="fas fa-calendar-alt me-3" style="color:var(--primary-color);"></i> My Bookings
+        </a>
+        <a href="#" onclick="switchDashTabFromSidebar('wishlist'); return false;"
+           class="list-group-item list-group-item-action bg-transparent text-light border-secondary py-3">
+          <i class="fas fa-heart me-3" style="color:var(--primary-color);"></i> Wishlist ({{ stats.saved_properties }})
+        </a>
+        <a href="#" onclick="switchDashTabFromSidebar('my_listings'); return false;"
+           class="list-group-item list-group-item-action bg-transparent text-light border-secondary py-3">
+          <i class="fas fa-list-alt me-3" style="color:var(--primary-color);"></i> My Listings ({{ stats.my_listings }})
+        </a>
+        <a href="#" onclick="switchDashTabFromSidebar('list_property'); return false;"
+           class="list-group-item list-group-item-action bg-transparent text-light border-secondary py-3">
+          <i class="fas fa-plus-circle me-3" style="color:var(--primary-color);"></i> List a Property
+        </a>
+        <a href="{{ url_for('main.properties') }}"
+           class="list-group-item list-group-item-action bg-transparent text-light border-secondary py-3">
+          <i class="fas fa-search me-3" style="color:var(--primary-color);"></i> Browse Properties
+        </a>
+        <a href="{{ url_for('main.logout') }}"
+           class="list-group-item list-group-item-action bg-transparent py-3" style="color:#e74c3c;">
+          <i class="fas fa-sign-out-alt me-3"></i> Logout
+        </a>
+      </div>
+    </div>
+  </div><!-- /row -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dashTabs = ['bookings','wishlist','my_listings','list_property','recommended'];
+
+function switchDashTab(name, clickedLink) {
+  dashTabs.forEach(t => {
+    const el = document.getElementById('dash-' + t);
+    if (el) el.style.display = (t === name) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.dash-pill-nav .nav-link').forEach(a => a.classList.remove('active'));
+  if (clickedLink) clickedLink.classList.add('active');
+}
+
+function switchDashTabFromSidebar(name) {
+  const links = document.querySelectorAll('.dash-pill-nav .nav-link');
+  const idx = dashTabs.indexOf(name);
+  switchDashTab(name, idx >= 0 ? links[idx] : null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function removeFromWishlist(btn, propertyId) {
+  if (!confirm('Remove this property from your wishlist?')) return;
+  fetch(`/wishlist/toggle/${propertyId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data && data.status === 'success' && data.action === 'removed') {
+      window.location.reload();
+    }
+  })
+  .catch(e => console.error('Error:', e));
+}
+
+// Check hash on load for deep-linking
+window.addEventListener('DOMContentLoaded', () => {
+  const hash = location.hash.replace('#','');
+  if (hash && dashTabs.includes(hash)) {
+    const links = document.querySelectorAll('.dash-pill-nav .nav-link');
+    switchDashTab(hash, links[dashTabs.indexOf(hash)]);
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,251 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+
+:root {
+    --primary-color: #FF3D00;
+    --bg-dark: #000000;
+    --surface-dark: #121212;
+    --text-light: #FFFFFF;
+    --text-muted: #CCCCCC;
+    --border-color: #2A2A2A;
+    --transition: all 0.3s ease;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    margin: 0;
+    overflow-x: hidden;
+}
+
+/* Navbar */
+.navbar {
+    background-color: rgba(0, 0, 0, 0.8) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem 2rem;
+}
+
+.navbar-brand img {
+    height: 60px;
+    width: auto;
+}
+
+.nav-link {
+    color: var(--text-light) !important;
+    font-weight: 400;
+    margin: 0 1rem;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    transition: var(--transition);
+}
+
+/* Hero Section */
+.hero-section {
+    height: 100vh;
+    background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.7)), 
+                url('../images/hero-bg.jpg');
+    background-size: cover;
+    background-position: center 30%;
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding-top: 80px;
+}
+
+.hero-title {
+    font-size: 4.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+    max-width: 600px;
+    margin: 0 auto 2.5rem;
+}
+
+.search-container {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 100px;
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.search-item {
+    text-align: left;
+    flex: 1;
+}
+
+.search-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+.search-input {
+    background: transparent;
+    border: none;
+    color: white;
+    font-weight: 600;
+    width: 100%;
+    outline: none;
+}
+
+.btn-primary-custom {
+    background-color: var(--primary-color);
+    border: none;
+    color: white;
+    padding: 0.8rem 2rem;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: var(--transition);
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+
+/* Forms */
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    background-color: var(--bg-dark);
+}
+
+.auth-sidebar {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .auth-sidebar {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), 
+                    url('../images/hero-bg.jpg');
+        background-size: cover;
+        background-position: center;
+        padding: 3rem;
+    }
+}
+
+.auth-sidebar-logo {
+    height: 60px;
+    width: auto;
+    object-fit: contain;
+}
+
+.auth-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.auth-card {
+    background: transparent;
+    padding: 3rem;
+    width: 100%;
+    max-width: 450px;
+}
+
+.form-label {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.text-muted {
+    color: #DDDDDD !important;
+}
+
+.form-control {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid var(--border-color) !important;
+    color: white !important;
+    padding: 0.8rem 1.2rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.form-control::placeholder {
+    color: #999999 !important;
+}
+
+/* Property Cards */
+.property-card {
+    background: var(--surface-dark);
+    border-radius: 20px;
+    overflow: hidden;
+    transition: var(--transition);
+    border: 1px solid var(--border-color);
+    margin-bottom: 2rem;
+}
+
+.property-image {
+    height: 300px;
+    width: 100%;
+    object-fit: cover;
+}
+
+.property-content {
+    padding: 1.5rem;
+}
+
+.property-price {
+    font-size: 1.1rem;
+    color: var(--primary-color);
+    font-weight: 700;
+}
+
+.property-card {
+    position: relative;
+}
+
+.wishlist-btn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(5px);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 10;
+}
+
+.wishlist-btn:hover {
+    background: var(--primary-color);
+    transform: scale(1.1);
+}
+
+.wishlist-btn.active {
+    color: var(--primary-color);
+    background: white;
+}
+
+.wishlist-btn.active i {
+    font-weight: 900;
+}
